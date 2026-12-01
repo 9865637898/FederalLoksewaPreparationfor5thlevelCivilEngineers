@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -103,7 +104,7 @@
         .btn-outline { background: transparent; border: 2px solid rgba(255,255,255,0.3); margin-top: 15px; }
         @keyframes gradientBorder { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
      
-   /* --- HORIZONTAL NAV BUTTONS (APP HUB) --- */
+        /* --- HORIZONTAL NAV BUTTONS (APP HUB) --- */
         .app-nav-row { display: flex; gap: 8px; width: 100%; margin-bottom: 25px; flex-wrap: wrap; }
         .nav-magic-btn {
             flex: 1; background: #0f172a; position: relative; padding: 12px 2px;
@@ -124,7 +125,7 @@
         }
         .nav-magic-btn:hover::before { filter: blur(6px); }
 
-   /* --- GRID --- */
+        /* --- GRID --- */
         .topic-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
         .topic-btn {
             background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; 
@@ -184,6 +185,16 @@
         .skip-num-btn.current { background: #ff00cc; border-color: #ff00cc; color: #fff; box-shadow: 0 0 10px #ff00cc; }
         .skip-num-btn.answered { background: #00e676; border-color: #00c853; color: #000; }
 
+        /* --- TOAST NOTIFICATION --- */
+        .toast-msg {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: rgba(15, 23, 42, 0.95); color: #fff; border: 1px solid #00d2ff;
+            padding: 14px 24px; border-radius: 14px; font-weight: 600; font-size: 0.95rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); z-index: 10000;
+            transition: transform 0.3s ease, opacity 0.3s ease; opacity: 0; pointer-events: none;
+        }
+        .toast-msg.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
         /* --- RESULT SCREEN --- */
         .result-avatar { width: 120px; height: 120px; border-radius: 50%; border: 4px solid #00d2ff; object-fit: cover; margin: -60px auto 15px auto; display: block; background: #1e293b; box-shadow: 0 0 20px rgba(0,210,255,0.5);}
         .result-score-text { font-size: 4rem; font-weight: 900; color: #00e676; text-shadow: 0 0 20px rgba(0,230,118,0.5); margin: 10px 0; line-height: 1;}
@@ -192,6 +203,8 @@
     </style>
 </head>
 <body>
+
+    <div id="toast-notification" class="toast-msg"></div>
 
     <div id="screen-home" class="screen active">
         <header>
@@ -258,7 +271,7 @@
                 <h3 style="margin-top:0; font-size: 1.6rem;">4000+ संघीय, बागमती, गण्डकी लोकसेवाको तयारी MCqs</h3>
                 <p style="color:#cbd5e1; margin-bottom: 30px;">Engage in a realistic, time-efficient mock exam.</p>
                 <button class="btn btn-magic" style="margin-bottom: 20px;" onclick="app.loadSet('A')">Set A - Free Preview </button>
-                <button id="btn-set-b" class="btn btn-premium" style="margin-bottom: 20px;" onclick="app.loadSet('B')">Set B - Premium MCQs 🔐</button>
+                <button id="btn-set-b" class="btn btn-magic" style="margin-bottom: 20px;" onclick="app.loadSet('B')">Set B - Free ✨</button>
                 <button id="btn-mistake-bank" class="btn btn-mistake hidden" onclick="app.loadMistakeBank()">📂 Review Mistakes (<span id="mistake-count">0</span>)</button>
                 <button class="btn btn-outline" onclick="app.showScreen('screen-dash')">← Back to Topics</button>
             </div>
@@ -395,16 +408,23 @@
         const app = {
             state: {
                 user: { name: "", qual: "", pic: "" },
-                isPremium: false, currentTopicId: null, quizSet: [], 
+                isPremium: true, currentTopicId: null, quizSet: [], 
                 currentIndex: 0, currentCorrectIndex: null, score: 0, isMuted: false, mistakes: {}, isMistakeMode: false,
                 answered: []
             },
 
+            notify: function(msg) {
+                const toast = document.getElementById('toast-notification');
+                toast.innerText = msg;
+                toast.classList.add('show');
+                clearTimeout(this._toastTimer);
+                this._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+            },
+
             init: function() {
                 const savedUser = localStorage.getItem('loksewa_user');
-                const savedPremium = localStorage.getItem('loksewa_premium');
                 const savedMistakes = localStorage.getItem('loksewa_mistakes');
-                if (savedPremium === 'true') this.state.isPremium = true;
+                this.state.isPremium = true;
                 if (savedMistakes) this.state.mistakes = JSON.parse(savedMistakes);
                 if (savedUser) { this.state.user = JSON.parse(savedUser); this.buildDashboard(); this.showScreen('screen-dash'); }
             },
@@ -446,7 +466,7 @@
             registerUser: function() {
                 const name = document.getElementById('input-name').value.trim();
                 const qual = document.getElementById('input-qual').value;
-                if(!name || !qual) return alert("Fill all details.");
+                if(!name || !qual) return this.notify("Fill all details.");
                 this.state.user.name = name; this.state.user.qual = qual;
                 localStorage.setItem('loksewa_user', JSON.stringify(this.state.user));
                 this.buildDashboard(); this.showScreen('screen-dash');
@@ -468,8 +488,8 @@
                 this.state.currentTopicId = topic.id;
                 document.getElementById('detail-topic-title').innerText = `${topic.id}: ${topic.title}`;
                 const btnB = document.getElementById('btn-set-b');
-                if (this.state.isPremium) { btnB.innerText = "Set B - Unlocked ✨"; btnB.className = "btn btn-magic"; } 
-                else { btnB.innerText = "Set B - Premium MCQs 🔐"; btnB.className = "btn btn-premium"; }
+                btnB.innerText = "Set B - Free ✨";
+                btnB.className = "btn btn-magic";
                 const topicMistakes = this.state.mistakes[this.state.currentTopicId] || [];
                 const mBankBtn = document.getElementById('btn-mistake-bank');
                 if (topicMistakes.length > 0) { document.getElementById('mistake-count').innerText = topicMistakes.length; mBankBtn.classList.remove('hidden'); } 
@@ -479,19 +499,18 @@
 
             loadSet: async function(setType) {
                 this.state.isMistakeMode = false;
-                if (setType === 'B' && !this.state.isPremium) { this.showScreen('screen-premium'); return; }
                 try {
                     let data; let response = await fetch(`data/${this.state.currentTopicId}${setType}.json`);
                     if (response.ok) { data = await response.json(); this.state.quizSet = data; } 
                     else {
                         response = await fetch(`data/${this.state.currentTopicId}.json`);
-                        if (!response.ok) return alert("File not found.");
+                        if (!response.ok) return this.notify("File not found.");
                         data = await response.json();
                         if (setType === 'A') this.state.quizSet = data.slice(0, 10); else this.state.quizSet = data.slice(10);
                     }
-                    if(this.state.quizSet.length === 0) return alert("No questions found.");
+                    if(this.state.quizSet.length === 0) return this.notify("No questions found.");
                     this.startQuiz();
-                } catch (e) { alert("JSON error."); console.error(e); }
+                } catch (e) { this.notify("JSON error."); console.error(e); }
             },
 
             loadMistakeBank: function() { this.state.isMistakeMode = true; this.state.quizSet = [...this.state.mistakes[this.state.currentTopicId]]; this.startQuiz(); },
@@ -515,7 +534,7 @@
                 
                 const labels = ['A', 'B', 'C', 'D'];
                 
-                // NEW LOGIC: Map options with their original index, then shuffle
+                // Map options with their original index, then shuffle
                 let optionsWithIndex = q.o.map((opt, idx) => ({ text: opt, originalIndex: idx }));
                 for (let i = optionsWithIndex.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
@@ -528,7 +547,6 @@
                 optionsWithIndex.forEach((optObj, index) => {
                     const row = document.createElement('div'); row.className = 'option-row';
                     row.innerHTML = `<span class="opt-letter">${labels[index]}</span> <span>${optObj.text}</span>`;
-                    // Send the new visual index to handleAnswer
                     row.onclick = () => this.handleAnswer(index, row); optsDiv.appendChild(row);
                 });
             },
@@ -539,7 +557,6 @@
                 this.state.answered[this.state.currentIndex] = true; 
                 const topicId = this.state.currentTopicId; const q = this.state.quizSet[this.state.currentIndex];
                 
-                // Check if they clicked the new shuffled location of the correct answer
                 const isCorrect = selectedIndex === this.state.currentCorrectIndex;
                 
                 if (!this.state.mistakes[topicId]) this.state.mistakes[topicId] = [];
@@ -547,29 +564,23 @@
                 if (isCorrect) {
                     rowElement.classList.add('correct'); this.state.score++; AudioEngine.correct();
                     
-                    // NEW MISTAKE LOGIC: Correct path
                     if (this.state.isMistakeMode) {
                         let mistakeEntry = this.state.mistakes[topicId].find(item => item.q === q.q);
                         if (mistakeEntry) {
-                            mistakeEntry.correctCount = (mistakeEntry.correctCount || 0) + 1; // Increment counter
+                            mistakeEntry.correctCount = (mistakeEntry.correctCount || 0) + 1;
                             if (mistakeEntry.correctCount >= 4) {
-                                // Only remove it if they've answered correctly 4 times
                                 this.state.mistakes[topicId] = this.state.mistakes[topicId].filter(item => item.q !== q.q);
                             }
                             localStorage.setItem('loksewa_mistakes', JSON.stringify(this.state.mistakes));
                         }
                     }
                 } else {
-                    // Highlight the correct shuffled row
                     rowElement.classList.add('wrong'); allRows[this.state.currentCorrectIndex].classList.add('correct'); AudioEngine.wrong();
                     
-                    // NEW MISTAKE LOGIC: Incorrect path
                     let mistakeEntry = this.state.mistakes[topicId].find(item => item.q === q.q);
                     if (!mistakeEntry) {
-                        // First time making the mistake: Add it and set count to 0
                         this.state.mistakes[topicId].push({ ...q, correctCount: 0 });
                     } else {
-                        // If they get it wrong again in the Mistake Bank, reset the counter to 0!
                         mistakeEntry.correctCount = 0; 
                     }
                     localStorage.setItem('loksewa_mistakes', JSON.stringify(this.state.mistakes));
@@ -617,7 +628,7 @@
 
             verifyCode: function() {
                 const code = document.getElementById('input-code').value.trim();
-                if (!code) return alert("Enter code.");
+                if (!code) return this.notify("Enter code.");
                 const btn = document.getElementById('btn-verify'); btn.innerText = 'Verifying...';
                 fetch(`${WEB_APP_URL}?code=${code}&name=${this.state.user.name}&qual=${this.state.user.qual}`)
                     .then(res => res.json()).then(data => {
@@ -625,7 +636,7 @@
                             document.getElementById('input-password').value = data.password || "VERIFIED";
                             btn.innerText = 'Unlocked ✨';
                             setTimeout(() => { this.state.isPremium = true; localStorage.setItem('loksewa_premium', 'true'); this.openTopic({ id: this.state.currentTopicId, title: "" }); }, 1200);
-                        } else alert(data.message || "Invalid Code");
+                        } else this.notify(data.message || "Invalid Code");
                     });
             }
         };
